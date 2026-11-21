@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ContextGraph Guard — Architecture &amp; Mathematical Specification (Codegeist 2026)</title>
+  <style>
+    @page { size: A4; margin: 14mm; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 34px;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #0f172a;
+      background: #ffffff;
+      line-height: 1.48;
+      font-size: 13px;
+    }
+    .header {
+      border-bottom: 3px solid #1d4ed8;
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+    .header h1 { margin: 0; font-size: 23px; color: #0f172a; }
+    .header p { margin: 4px 0 0; color: #475569; font-size: 12.5px; }
+    .badge-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .badge {
+      font-size: 10.5px; font-weight: 700; padding: 4px 8px; border-radius: 5px;
+      background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
+    }
+    h2 {
+      font-size: 15px; color: #1e3a8a; border-left: 4px solid #2563eb;
+      padding-left: 9px; margin: 18px 0 10px;
+    }
+    .arch-box {
+      border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px; background: #f8fafc;
+      margin-bottom: 14px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+    th, td { border: 1px solid #cbd5e1; padding: 7px 9px; text-align: left; }
+    th { background: #f1f5f9; color: #0f172a; font-weight: 700; }
+    code { font-family: Consolas, monospace; font-size: 11.5px; background: #f1f5f9; padding: 1px 4px; border-radius: 3px; }
+    .math-block {
+      background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 11px 14px;
+      font-family: Consolas, monospace; font-size: 11.5px; margin-top: 8px;
+    }
+    .footer {
+      margin-top: 20px; border-top: 1px solid #cbd5e1; padding-top: 8px;
+      font-size: 11px; color: #64748b; display: flex; justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>ContextGraph Guard — System Architecture Blueprint</h1>
+      <p>Codegeist 2026: Build with context. Ship with confidence. • Dual-App Atlassian Forge Architecture</p>
+    </div>
+    <div class="badge-row">
+      <span class="badge">Apps for Software Teams</span>
+      <span class="badge">rovo:agent + rovo:skill</span>
+      <span class="badge">rovo:mcp</span>
+      <span class="badge">Teamwork Graph</span>
+    </div>
+  </div>
+
+  <h2>1. Dual-App Forge Topology (Workspace vs. Site Scope Isolation)</h2>
+  <div class="arch-box">
+    <svg viewBox="0 0 880 270" width="100%" height="235">
+      <defs>
+        <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
+          <polygon points="0 0, 8 3.5, 0 7" fill="#2563eb" />
+        </marker>
+      </defs>
+      <!-- Bitbucket App -->
+      <rect x="10" y="25" width="218" height="215" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2" />
+      <text x="22" y="48" font-size="12.5" font-weight="700" fill="#1e3a8a">Bitbucket Companion App</text>
+      <text x="22" y="65" font-size="10" fill="#475569">bitbucket-app/manifest.yml</text>
+      <rect x="22" y="80" width="194" height="40" rx="6" fill="#fff" stroke="#93c5fd" />
+      <text x="32" y="98" font-size="10.5" font-weight="700" fill="#0f172a">bitbucket:mergeCheck</text>
+      <text x="32" y="113" font-size="9.5" fill="#475569">Returns { success, message }</text>
+      <rect x="22" y="130" width="194" height="40" rx="6" fill="#fff" stroke="#93c5fd" />
+      <text x="32" y="148" font-size="10.5" font-weight="700" fill="#0f172a">repoPullRequestOverviewPanel</text>
+      <text x="32" y="163" font-size="9.5" fill="#475569">Native UI Kit (@forge/react)</text>
+      <rect x="22" y="180" width="194" height="45" rx="6" fill="#dbeafe" stroke="#60a5fa" />
+      <text x="32" y="199" font-size="10" font-weight="700" fill="#1e40af">Workspace Scopes Only</text>
+      <text x="32" y="214" font-size="9" fill="#1e3a8a">read:pullrequest:bitbucket, storage:app</text>
+
+      <!-- Arrow to Site App -->
+      <line x1="228" y1="120" x2="316" y2="120" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arr)" />
+      <text x="272" y="106" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4ed8">Signed PR Diff</text>
+      <text x="272" y="137" text-anchor="middle" font-size="9.5" fill="#475569">HTTPS WebTrigger</text>
+
+      <!-- Core Forge Site App -->
+      <rect x="322" y="15" width="313" height="235" rx="10" fill="#f0fdf4" stroke="#059669" stroke-width="2" />
+      <text x="330" y="38" font-size="13" font-weight="700" fill="#065f46">ContextGraph Guard Site App</text>
+      <text x="330" y="55" font-size="10.5" fill="#475569">manifest.yml (nodejs22.x • Runs on Atlassian)</text>
+
+      <rect x="330" y="68" width="290" height="58" rx="6" fill="#fff" stroke="#6ee7b7" />
+      <text x="342" y="86" font-size="11" font-weight="700" fill="#0f172a">Core Graph &amp; Risk Engine (src/engine/)</text>
+      <text x="342" y="102" font-size="10" fill="#475569">Unified Diff AST/SQL Parser • Tarjan SCC Cycle Check</text>
+      <text x="342" y="116" font-size="10" fill="#475569">Max-Product Attenuated Dijkstra • 5-Axis Scorer (0–100)</text>
+
+      <rect x="330" y="136" width="140" height="52" rx="6" fill="#fff" stroke="#6ee7b7" />
+      <text x="340" y="154" font-size="10.5" font-weight="700" fill="#0f172a">jira:issuePanel</text>
+      <text x="340" y="169" font-size="9.5" fill="#475569">UI Kit 2 + KVS Cache</text>
+
+      <rect x="480" y="136" width="140" height="52" rx="6" fill="#fff" stroke="#6ee7b7" />
+      <text x="490" y="154" font-size="10.5" font-weight="700" fill="#0f172a">confluence:byline</text>
+      <text x="490" y="169" font-size="9.5" fill="#475569">Live ADR Drift Status</text>
+
+      <rect x="330" y="198" width="290" height="40" rx="6" fill="#dcfce7" stroke="#34d399" />
+      <text x="342" y="216" font-size="10.5" font-weight="700" fill="#065f46">Site Scopes: Jira + Confluence + Teamwork Graph</text>
+      <text x="342" y="230" font-size="9.5" fill="#047857">read:jira-work, read:confluence-content.all, read:graph:*</text>
+
+      <!-- Rovo & MCP & Clients -->
+      <line x1="635" y1="95" x2="685" y2="95" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arr)" />
+      <line x1="635" y1="185" x2="685" y2="185" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arr)" />
+
+      <rect x="690" y="25" width="176" height="98" rx="10" fill="#faf5ff" stroke="#9333ea" stroke-width="2" />
+      <text x="703" y="48" font-size="12" font-weight="700" fill="#6b21a8">Rovo Agent + Skill</text>
+      <text x="703" y="65" font-size="10" fill="#475569">rovo:agent + rovo:skill</text>
+      <text x="703" y="82" font-size="10" fill="#0f172a">• analyze-pr-blast-radius</text>
+      <text x="703" y="96" font-size="10" fill="#0f172a">• query-adr-constraints</text>
+      <text x="703" y="110" font-size="10" fill="#0f172a">• generate-migration-plan</text>
+
+      <rect x="690" y="140" width="176" height="98" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="2" />
+      <text x="703" y="163" font-size="12" font-weight="700" fill="#9a3412">Atlassian MCP Server</text>
+      <text x="703" y="180" font-size="10" fill="#475569">rovo:mcp + SKILL.md</text>
+      <text x="703" y="197" font-size="10" fill="#0f172a">Exposes 4 tools to IDEs,</text>
+      <text x="703" y="211" font-size="10" fill="#0f172a">Claude, Cursor &amp; Rovo</text>
+      <text x="703" y="225" font-size="10" fill="#0f172a">Studio under user auth</text>
+    </svg>
+  </div>
+
+  <div class="grid-2">
+    <div>
+      <h2>2. Mathematical Blast Propagation Model</h2>
+      <p>
+        Dependency edges reverse direction when computing failure impact: if <code>A depends_on B</code>, changing <code>B</code> propagates to <code>A</code>. Each hop attenuates impact deterministically:
+      </p>
+      <div class="math-block">
+hopFactor(e) = min(0.95, 0.72 * w(e) * (1.25 if critical else 1.0))
+I(v) = max_{path s -> v} [ BaseSeverity(s) * prod_{e in path} hopFactor(e) ]
+ReachScore = min(30, 30 * (1 - exp(-0.42 * sum(I(v)*tierMult(v)))) + 1.5*cycles)
+      </div>
+    </div>
+    <div>
+      <h2>3. 5-Axis Risk Scoring Breakdown (0–100)</h2>
+      <table>
+        <thead>
+          <tr><th>Axis</th><th>Max</th><th>Signal Sources</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Structural Reach</td><td>30</td><td>Attenuated BFS + Tier-0/1/2 + Tarjan SCC</td></tr>
+          <tr><td>API &amp; Schema Break</td><td>25</td><td>Removed TS exports, signature deltas, SQL DDL</td></tr>
+          <tr><td>Confluence ADR Drift</td><td>20</td><td>Violated ACCEPTED ADRs (hard-block rules)</td></tr>
+          <tr><td>Cross-Team Blast</td><td>15</td><td>Teamwork Graph teams, on-call, blocked Jira</td></tr>
+          <tr><td>Verification Gap</td><td>10</td><td>Unpaired prod edits vs tests &amp; missing AC</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2>4. Verified Benchmark Across Scenarios &amp; Dual-Oracle Parity</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Scenario</th>
+        <th>Risk Score</th>
+        <th>Gate Decision</th>
+        <th>Impacted Nodes</th>
+        <th>Dual-Oracle Parity (Python vs TS)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>PR #842 — Drop <code>currency_cents</code> + Delete SDK Export</td>
+        <td>98 / 100</td>
+        <td><strong>BLOCK</strong> (CRITICAL)</td>
+        <td>10 nodes (3 external teams)</td>
+        <td>Exact Parity (&Delta; = 0.0)</td>
+      </tr>
+      <tr>
+        <td>PR #849 — Checkout Signature Drift (0 Unit Tests)</td>
+        <td>58 / 100</td>
+        <td><strong>WARN</strong> (MEDIUM)</td>
+        <td>2 nodes (1 external team)</td>
+        <td>Exact Parity (&Delta; = 0.0)</td>
+      </tr>
+      <tr>
+        <td>PR #855 — RFC-Approved Tax Expand Migration</td>
+        <td>25 / 100</td>
+        <td><strong>PASS</strong> (LOW)</td>
+        <td>7 nodes (RFC authorized + tests)</td>
+        <td>Exact Parity (&Delta; = 0.0)</td>
+      </tr>
+      <tr>
+        <td>PR #861 — Safe Leaf Invoice Formatter + Tests</td>
+        <td>2 / 100</td>
+        <td><strong>PASS</strong> (LOW)</td>
+        <td>1 node (0 external teams)</td>
+        <td>Exact Parity (&Delta; = 0.0)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="footer">
+    <span>ContextGraph Guard • Codegeist 2026</span>
+    <span>Atlassian Forge + Rovo Agent + MCP + Teamwork Graph</span>
+  </div>
+</body>
+</html>

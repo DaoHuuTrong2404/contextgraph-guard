@@ -1,0 +1,43 @@
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000001
+  runtime:
+    name: nodejs22.x
+    memoryMB: 256
+
+modules:
+  bitbucket:mergeCheck:
+    - key: contextgraph-merge-gate
+      name: ContextGraph Guard — Blast Radius Check
+      description: >
+        Blocks pull requests that introduce unguarded breaking schema/SDK changes
+        or violate Jira/Confluence architectural invariants.
+      function: fn-bitbucket-merge-check
+
+  bitbucket:repoPullRequestOverviewPanel:
+    - key: contextgraph-pr-overview
+      title: ContextGraph Blast-Radius Analysis
+      resource: pr-panel-res
+      render: native
+      resolver:
+        function: fn-bitbucket-resolver
+
+  function:
+    - key: fn-bitbucket-merge-check
+      handler: index.runMergeCheck
+    - key: fn-bitbucket-resolver
+      handler: index.handler
+
+resources:
+  - key: pr-panel-res
+    path: src/frontend/prPanel.tsx
+
+permissions:
+  scopes:
+    - read:pullrequest:bitbucket
+    - read:repository:bitbucket
+    - storage:app
+  external:
+    fetch:
+      backend:
+        - '*.atlassian-dev.net'
+        - '*.atlassian.net'

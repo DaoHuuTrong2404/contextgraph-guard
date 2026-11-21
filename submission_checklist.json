@@ -1,0 +1,23 @@
+{
+	"competition": "Codegeist 2026: Build with context. Ship with confidence",
+	"platform": "Atlassian Forge",
+	"url": "https://codegeist2026.devpost.com",
+	"deadline": "2026-12-22T12:00:00-08:00",
+	"judging_period": "2027-01-05 to 2027-02-03",
+	"winners_announced": "2027-02-15",
+	"main_category": "Apps for Software Teams",
+	"bonus_prizes_targeted": [
+		"Best Agents (Rovo/Assignable agents: rovo:agent, rovo:skill, action)",
+		"Best Apps with Atlassian MCP (rovo:mcp + skills/blast-radius-analyst/SKILL.md)",
+		"Best Apps with Teamwork Graph Integration (requestTeamworkGraph GraphQL/Cypher traversal)"
+	],
+	"submission_requirements": [
+		"Valid Atlassian Forge manifest.yml with working Forge modules",
+		"Working installation link and clear step-by-step test instructions",
+		"Public YouTube demo video (< 5 minutes)",
+		"Written Devpost explanation of context usage & architecture",
+		"Static interactive simulator demo URL (GitHub Pages docs/index.html)"
+	],
+	"forge_manifests": ["manifest.yml", "bitbucket-app/manifest.yml"],
+	"interactive_demo": "docs/index.html"
+}

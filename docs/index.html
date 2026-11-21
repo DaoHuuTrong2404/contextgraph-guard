@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ContextGraph Guard — Atlassian Forge PR Blast-Radius &amp; Rovo Simulator</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #11182c;
+      --panel-2: #17213b;
+      --border: #263456;
+      --text: #e6ecf8;
+      --muted: #93a4c7;
+      --blue: #3b82f6;
+      --cyan: #22d3ee;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a855f7;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 15% 0%, #172554 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 16, 32, 0.9);
+      backdrop-filter: blur(8px);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #06b6d4);
+      display: grid; place-items: center; font-weight: 800; font-size: 16px; color: #fff;
+      box-shadow: 0 0 20px rgba(37, 99, 235, 0.35);
+    }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .header-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .pill {
+      font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 999px;
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .gate-pill {
+      font-size: 13px; font-weight: 800; padding: 6px 14px; border-radius: 999px;
+      letter-spacing: 0.04em;
+    }
+    .gate-BLOCK { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid var(--red); }
+    .gate-WARN { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid var(--amber); }
+    .gate-PASS { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid var(--green); }
+
+    .container {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 18px 20px 32px;
+      display: grid;
+      grid-template-columns: 360px minmax(420px, 1fr) 410px;
+      gap: 16px;
+    }
+    @media (max-width: 1220px) {
+      .container { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .scenario-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+    .scenario-btn {
+      text-align: left;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .scenario-btn:hover { border-color: var(--blue); }
+    .scenario-btn.active {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.08);
+    }
+    .scenario-title { font-size: 13px; font-weight: 700; display: block; }
+    .scenario-sub { font-size: 11px; color: var(--muted); display: block; margin-top: 2px; }
+
+    .toggles { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .toggle-row {
+      display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text);
+      background: var(--panel-2); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    textarea {
+      width: 100%;
+      min-height: 220px;
+      background: #070b16;
+      color: #c7d2fe;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      resize: vertical;
+    }
+    .btn-primary {
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px 14px;
+      border: 0;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #2563eb, #0891b2);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+
+    .graph-wrap {
+      background: #070b16;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+    }
+    svg#blast-graph { width: 100%; height: 470px; display: block; }
+    .node-box { cursor: pointer; transition: transform 0.15s; }
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 11.5px; color: var(--muted);
+    }
+    .dot { width: 10px; height: 10px; border-radius: 99px; display: inline-block; margin-right: 5px; }
+    .node-inspector {
+      margin-top: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 12.5px;
+    }
+
+    .score-hero {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 14px; border-radius: 12px; background: var(--panel-2);
+      border: 1px solid var(--border); margin-bottom: 14px;
+    }
+    .score-num { font-size: 36px; font-weight: 900; line-height: 1; }
+    .axis-row { margin-bottom: 10px; }
+    .axis-label {
+      display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;
+    }
+    .bar-track {
+      height: 8px; border-radius: 99px; background: #070b16; overflow: hidden; border: 1px solid #1f2b48;
+    }
+    .bar-fill { height: 100%; border-radius: 99px; transition: width 0.25s ease; }
+
+    .tabs { display: flex; gap: 6px; margin: 14px 0 10px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); cursor: pointer;
+    }
+    .tab-btn.active { color: #fff; border-color: var(--cyan); background: rgba(34, 211, 238, 0.12); }
+
+    .list-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+    .list-item.violation { border-left: 3px solid var(--red); }
+    .list-item.team { border-left: 3px solid var(--purple); }
+    .list-item.check { border-left: 3px solid var(--cyan); }
+    pre.code-out {
+      background: #070b16; border: 1px solid var(--border); border-radius: 9px;
+      padding: 10px; font-family: var(--mono); font-size: 11px; color: #a5f3fc;
+      overflow-x: auto; max-height: 250px; margin: 8px 0 0;
+    }
+    .prompt-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .chip-btn {
+      font-size: 11px; padding: 5px 8px; border-radius: 7px; background: #1e293b;
+      color: #cbd5e1; border: 1px solid var(--border); cursor: pointer;
+    }
+    .chip-btn:hover { border-color: var(--cyan); color: #fff; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-icon">CG</div>
+    <div>
+      <h1>ContextGraph Guard</h1>
+      <p>Codegeist 2026 Interactive Simulator • Rovo Agent + Atlassian MCP + Teamwork Graph + Bitbucket Merge Gate</p>
+    </div>
+  </div>
+  <div class="header-badges">
+    <span class="pill">Forge Runtime: nodejs22.x</span>
+    <span class="pill" id="cycle-badge">SCC Cycles: 1</span>
+    <span class="gate-pill gate-BLOCK" id="header-gate-pill">MERGE GATE: BLOCK (95/100)</span>
+  </div>
+</header>
+
+<main class="container">
+  <!-- LEFT: SCENARIOS & DIFF INPUT -->
+  <section class="card">
+    <h2>1. Pull Request &amp; Jira Context</h2>
+    <div class="scenario-list" id="scenario-list"></div>
+
+    <div class="toggles">
+      <label class="toggle-row">
+        <input type="checkbox" id="chk-migration-approved" />
+        <span>Jira Label: <code>migration-approved</code> (RFC Authorized)</span>
+      </label>
+      <label class="toggle-row">
+        <input type="checkbox" id="chk-ac-present" />
+        <span>Jira Ticket has Acceptance Criteria</span>
+      </label>
+      <label class="toggle-row">
+        <input type="checkbox" id="chk-incident-link" />
+        <span>Linked Active P1/P2 Incident in Jira</span>
+      </label>
+    </div>
+
+    <h2>Git Unified Diff Input</h2>
+    <textarea id="diff-editor" spellcheck="false"></textarea>
+    <button class="btn-primary" id="btn-analyze">Run ContextGraph Blast Analysis</button>
+  </section>
+
+  <!-- CENTER: BLAST GRAPH -->
+  <section class="card">
+    <h2>
+      <span>2. Dependency &amp; Teamwork Blast Graph</span>
+      <span style="font-size:11px;font-weight:500" id="impact-summary-counts">Direct: 0 | Transitive: 0</span>
+    </h2>
+    <div class="graph-wrap">
+      <svg id="blast-graph" viewBox="0 0 760 470" aria-label="Dependency Blast Radius Graph"></svg>
+    </div>
+    <div class="legend">
+      <span><span class="dot" style="background:#ef4444"></span>Critical Impact (&ge; 0.70)</span>
+      <span><span class="dot" style="background:#f59e0b"></span>Elevated Cascade (0.35–0.69)</span>
+      <span><span class="dot" style="background:#22d3ee"></span>Attenuated Ripple (0.05–0.34)</span>
+      <span><span class="dot" style="background:#475569"></span>Unimpacted (0.00)</span>
+      <span><span class="dot" style="background:#a855f7"></span>SCC Cycle Edge</span>
+    </div>
+    <div class="node-inspector" id="node-inspector">
+      Click any service, contract, or schema node above to inspect its attenuated impact path, owning team, and Confluence ADR bindings.
+    </div>
+  </section>
+
+  <!-- RIGHT: 5-AXIS SCORE + ROVO/MCP CONSOLE -->
+  <section class="card">
+    <h2>3. Merge Gate Verdict &amp; Rovo / MCP</h2>
+    <div class="score-hero">
+      <div>
+        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;">Composite Blast Score</div>
+        <div class="score-num" id="score-big">0</div>
+      </div>
+      <div style="text-align:right">
+        <div id="severity-badge" class="gate-pill gate-BLOCK">CRITICAL</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px;" id="hard-block-note"></div>
+      </div>
+    </div>
+
+    <div id="axes-container"></div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="checklist">ADRs &amp; Mitigation</button>
+      <button class="tab-btn" data-tab="rovo">Rovo Agent &amp; MCP</button>
+      <button class="tab-btn" data-tab="bitbucket">Bitbucket Gate</button>
+    </div>
+
+    <div id="tab-checklist"></div>
+    <div id="tab-rovo" style="display:none">
+      <div class="prompt-chips">
+        <button class="chip-btn" data-tool="analyze-pr-blast-radius">MCP: analyze-pr-blast-radius</button>
+        <button class="chip-btn" data-tool="query-adr-constraints">MCP: query-adr-constraints</button>
+        <button class="chip-btn" data-tool="trace-teamwork-blast">MCP: trace-teamwork-blast</button>
+        <button class="chip-btn" data-tool="generate-migration-gate-plan">MCP: generate-migration-gate-plan</button>
+      </div>
+      <div id="rovo-summary-box" class="list-item check"></div>
+      <pre class="code-out" id="mcp-json-output"></pre>
+    </div>
+    <div id="tab-bitbucket" style="display:none"></div>
+  </section>
+</main>
+
+<script>
+// Exact browser port of ContextGraph Guard src/engine/* (verified against Node 24 + Python oracle)
+const TEAMS = [
+  { teamId: 'team-billing', teamName: 'Billing Ledger Core', leadHandle: '@minh.tran', onCallLoad: 'ELEVATED' },
+  { teamId: 'team-checkout', teamName: 'Checkout & Cart Experience', leadHandle: '@elena.vance', onCallLoad: 'CRITICAL' },
+  { teamId: 'team-webhooks', teamName: 'Enterprise Webhook Delivery', leadHandle: '@diego.silva', onCallLoad: 'NORMAL' },
+  { teamId: 'team-reporting', teamName: 'Revenue & Tax Analytics', leadHandle: '@priya.nair', onCallLoad: 'NORMAL' },
+  { teamId: 'team-identity', teamName: 'Auth & Tenant Permissions', leadHandle: '@sam.chen', onCallLoad: 'NORMAL' },
+];
+
+const NODES = [
+  { id: 'ledger-schema', label: 'Ledger SQL Schema', kind: 'schema', tier: 'tier-0', ownerTeamId: 'team-billing', filePatterns: ['migrations/**', 'db/schema/**'], x: 110, y: 90 },
+  { id: 'billing-v1-contract', label: 'Billing SDK v1', kind: 'api-contract', tier: 'tier-0', ownerTeamId: 'team-billing', filePatterns: ['packages/billing-sdk/**', 'contracts/billing-v1.yaml'], x: 110, y: 235 },
+  { id: 'idempotency-guard', label: 'Idempotency Guard', kind: 'module', tier: 'tier-0', ownerTeamId: 'team-billing', filePatterns: ['services/billing/idempotency*'], x: 110, y: 380 },
+  { id: 'billing-core', label: 'Billing Core', kind: 'service', tier: 'tier-0', ownerTeamId: 'team-billing', filePatterns: ['services/billing/**'], x: 310, y: 150 },
+  { id: 'checkout-api', label: 'Checkout API', kind: 'service', tier: 'tier-0', ownerTeamId: 'team-checkout', filePatterns: ['services/checkout/**'], x: 340, y: 335 },
+  { id: 'subscription-worker', label: 'Renewal Worker', kind: 'service', tier: 'tier-1', ownerTeamId: 'team-billing', filePatterns: ['workers/renewal/**'], x: 505, y: 205 },
+  { id: 'tax-aggregator', label: 'Tax Aggregator', kind: 'service', tier: 'tier-2', ownerTeamId: 'team-reporting', filePatterns: ['services/tax/**'], x: 465, y: 65 },
+  { id: 'invoice-pdf-gen', label: 'Invoice PDF Gen', kind: 'module', tier: 'tier-2', ownerTeamId: 'team-reporting', filePatterns: ['services/invoices/**'], x: 655, y: 65 },
+  { id: 'webhook-dispatcher', label: 'Webhook Dispatch', kind: 'service', tier: 'tier-1', ownerTeamId: 'team-webhooks', filePatterns: ['services/webhooks/**'], x: 645, y: 365 },
+  { id: 'tenant-acl', label: 'Tenant ACL Guard', kind: 'service', tier: 'tier-1', ownerTeamId: 'team-identity', filePatterns: ['services/acl/**'], x: 660, y: 215 },
+];
+
+const EDGES = [
+  { id: 'e1', source: 'billing-core', target: 'ledger-schema', kind: 'depends_on', couplingWeight: 0.95, criticalPath: true },
+  { id: 'e2', source: 'billing-core', target: 'billing-v1-contract', kind: 'exposes_contract', couplingWeight: 0.92, criticalPath: true },
+  { id: 'e3', source: 'billing-core', target: 'idempotency-guard', kind: 'depends_on', couplingWeight: 0.90, criticalPath: true },
+  { id: 'e4', source: 'checkout-api', target: 'billing-v1-contract', kind: 'calls', couplingWeight: 0.92, criticalPath: true },
+  { id: 'e5', source: 'checkout-api', target: 'idempotency-guard', kind: 'calls', couplingWeight: 0.88, criticalPath: true },
+  { id: 'e6', source: 'subscription-worker', target: 'billing-v1-contract', kind: 'calls', couplingWeight: 0.84, criticalPath: true },
+  { id: 'e7', source: 'webhook-dispatcher', target: 'checkout-api', kind: 'consumes_event', couplingWeight: 0.78, criticalPath: false },
+  { id: 'e8', source: 'tax-aggregator', target: 'ledger-schema', kind: 'depends_on', couplingWeight: 0.75, criticalPath: false },
+  { id: 'e9', source: 'invoice-pdf-gen', target: 'tax-aggregator', kind: 'depends_on', couplingWeight: 0.70, criticalPath: false },
+  { id: 'e10', source: 'tenant-acl', target: 'subscription-worker', kind: 'consumes_event', couplingWeight: 0.65, criticalPath: false },
+  { id: 'e11', source: 'billing-core', target: 'subscription-worker', kind: 'depends_on', couplingWeight: 0.52, criticalPath: false },
+];
+
+const ADRS = [
+  { pageId: '1049201', title: 'ADR-014: Zero-Downtime Billing Ledger Schema Policy', spaceKey: 'ARCH', status: 'ACCEPTED', ruleCode: 'NO_BREAKING_SCHEMA_WITHOUT_MIGRATION', hardBlock: true, boundNodeIds: ['ledger-schema', 'billing-core'] },
+  { pageId: '1049355', title: 'ADR-017: Frozen Public Billing SDK v1 Exports', spaceKey: 'ARCH', status: 'ACCEPTED', ruleCode: 'FORBIDDEN_PUBLIC_EXPORT_REMOVAL', hardBlock: true, boundNodeIds: ['billing-v1-contract'] },
+  { pageId: '1049412', title: 'ADR-019: Mandatory Payment Idempotency Guard', spaceKey: 'SEC', status: 'ACCEPTED', ruleCode: 'IDEMPOTENCY_GUARD_REQUIRED', hardBlock: false, boundNodeIds: ['idempotency-guard', 'checkout-api'] },
+  { pageId: '1049580', title: 'ADR-022: Multi-Team Contract Change Sign-off', spaceKey: 'ENG', status: 'ACCEPTED', ruleCode: 'MULTI_TEAM_SIGNOFF_REQUIRED', hardBlock: false, boundNodeIds: ['billing-v1-contract', 'checkout-api', 'ledger-schema'] },
+];
+
+const SCENARIOS = [
+  {
+    id: 'critical-schema-and-sdk-break',
+    label: 'PR #842 — Critical DDL Drop + SDK Export Removal',
+    sub: 'PAY-412 • Blocks 2 Jira tickets + 1 active P1 incident',
+    prId: '842',
+    prTitle: '[PAY-412] Drop legacy currency_cents column and prune billing SDK v1',
+    authorTeamId: 'team-billing',
+    migrationApproved: false,
+    hasAcceptanceCriteria: false,
+    activeIncidentLinks: 1,
+    blockedIssueKeys: ['CHK-88', 'FIN-102'],
+    rawDiff: `diff --git a/migrations/20261120_drop_cents.sql b/migrations/20261120_drop_cents.sql
+--- a/migrations/20261120_drop_cents.sql
++++ b/migrations/20261120_drop_cents.sql
+@@ -1,2 +1,4 @@
++ALTER TABLE ledger_entries DROP COLUMN currency_cents;
++ALTER TABLE ledger_entries ADD COLUMN settlement_ref VARCHAR(64) NOT NULL;
+diff --git a/packages/billing-sdk/index.ts b/packages/billing-sdk/index.ts
+--- a/packages/billing-sdk/index.ts
++++ b/packages/billing-sdk/index.ts
+@@ -14,7 +14,6 @@
+-export async function chargeCustomerLegacy(customerId: string, amountCents: number): Promise<string> {
+-  return executeCharge(customerId, amountCents);
+-}
++export async function executeModernCharge(customerId: string, minorUnits: bigint): Promise<string> {
++  return executeCharge(customerId, Number(minorUnits));
++}
+diff --git a/services/billing/idempotency.ts b/services/billing/idempotency.ts
+--- a/services/billing/idempotency.ts
++++ b/services/billing/idempotency.ts
+@@ -5,3 +5,3 @@
+-export function assertIdempotencyKey(key: string, ttlSeconds: number): boolean {
++export function assertIdempotencyKey(key: string): boolean {
+   return key.length > 8;
+ }`
+  },
+  {
+    id: 'high-signature-drift',
+    label: 'PR #849 — Checkout Signature Drift (Untested)',
+    sub: 'CHK-91 • Modifies dispatchCheckout export without tests',
+    prId: '849',
+    prTitle: '[CHK-91] Refactor checkout retry payload signature',
+    authorTeamId: 'team-checkout',
+    migrationApproved: false,
+    hasAcceptanceCriteria: false,
+    activeIncidentLinks: 0,
+    blockedIssueKeys: ['WHK-44'],
+    rawDiff: `diff --git a/services/checkout/orchestrator.ts b/services/checkout/orchestrator.ts
+--- a/services/checkout/orchestrator.ts
++++ b/services/checkout/orchestrator.ts
+@@ -10,6 +10,5 @@
+-export async function dispatchCheckout(cartId: string, idempotencyKey: string, retryCount: number): Promise<boolean> {
++export async function dispatchCheckout(cartId: string, strictMode: boolean): Promise<boolean> {
+   return Boolean(cartId && strictMode);
+ }
+-export function legacyCheckoutFallback(cartId: string): boolean {
+-  return Boolean(cartId);
+-}`
+  },
+  {
+    id: 'medium-approved-migration',
+    label: 'PR #855 — RFC-Approved Tax Expand Migration',
+    sub: 'PAY-508 • Authorized migration-approved + 2 unit assertions',
+    prId: '855',
+    prTitle: '[PAY-508] Expand nullable tax_basis_bp column with default 0',
+    authorTeamId: 'team-billing',
+    migrationApproved: true,
+    hasAcceptanceCriteria: true,
+    activeIncidentLinks: 0,
+    blockedIssueKeys: [],
+    rawDiff: `diff --git a/migrations/20261121_tax_basis_expand.sql b/migrations/20261121_tax_basis_expand.sql
+--- a/migrations/20261121_tax_basis_expand.sql
++++ b/migrations/20261121_tax_basis_expand.sql
+@@ -1,1 +1,2 @@
++ALTER TABLE ledger_entries ADD COLUMN tax_basis_bp INTEGER DEFAULT 0;
+diff --git a/services/tax/calculator.ts b/services/tax/calculator.ts
+--- a/services/tax/calculator.ts
++++ b/services/tax/calculator.ts
+@@ -8,2 +8,3 @@
+-export function computeRegionalTax(amountMinor: number, basisPoints: number): number {
++export function computeRegionalTax(amountMinor: number, basisPoints: number, roundingMode: string): number {
+   return Math.round((amountMinor * basisPoints) / 10000);
+ }
+diff --git a/tests/tax/calculator.test.ts b/tests/tax/calculator.test.ts
+--- a/tests/tax/calculator.test.ts
++++ b/tests/tax/calculator.test.ts
+@@ -1,2 +1,7 @@
++it('computes 8.25% tax accurately', () => {
++  expect(computeRegionalTax(10000, 825, 'HALF_UP')).toBe(825);
++});
++it('handles zero basis points', () => {
++  expect(computeRegionalTax(10000, 0, 'HALF_UP')).toBe(0);
++});`
+  },
+  {
+    id: 'low-safe-leaf-change',
+    label: 'PR #861 — Safe Leaf Invoice Formatting + Tests',
+    sub: 'FIN-214 • Isolated leaf node with 2 new assertions',
+    prId: '861',
+    prTitle: '[FIN-214] Add localized invoice footer formatter and test coverage',
+    authorTeamId: 'team-reporting',
+    migrationApproved: false,
+    hasAcceptanceCriteria: true,
+    activeIncidentLinks: 0,
+    blockedIssueKeys: [],
+    rawDiff: `diff --git a/services/invoices/footer.ts b/services/invoices/footer.ts
+--- a/services/invoices/footer.ts
++++ b/services/invoices/footer.ts
+@@ -2,1 +2,4 @@
+ export function formatInvoiceFooter(locale: string, taxId: string): string {
++  const cleanLocale = locale.trim() || 'en-US';
++  return \`\${cleanLocale} | VAT: \${taxId}\`;
+ }
+diff --git a/services/invoices/footer.test.ts b/services/invoices/footer.test.ts
+--- a/services/invoices/footer.test.ts
++++ b/services/invoices/footer.test.ts
+@@ -1,1 +1,7 @@
++test('formats localized footer', () => {
++  assert.equal(formatInvoiceFooter('vi-VN', '0312345678'), 'vi-VN | VAT: 0312345678');
++});
++test('falls back to en-US', () => {
++  assert.equal(formatInvoiceFooter('', '000'), 'en-US | VAT: 000');
++});`
+  }
+];
+
+const TEST_RE = /(?:^|\/)(?:tests?|__tests__|specs?)\/|\.(?:test|spec)\.[a-z0-9]+$/i;
+const EXP_RE = /^\s*export\s+(?:default\s+)?(?:async\s+)?(?:function|const|let|class|interface|type)\s+([A-Za-z0-9_]+)/;
+const TEST_ASSERT_RE = /\b(?:it|test|describe|assert(?:\.[a-zA-Z0-9_]+)?|expect|def\s+test_)\s*\(/;
+const SQL_BREAKING = [
+  { re: /\bDROP\s+TABLE\b/i, label: 'SQL DROP TABLE' },
+  { re: /\bDROP\s+COLUMN\b/i, label: 'SQL DROP COLUMN' },
+  { re: /\bALTER\s+COLUMN\b.*\bTYPE\b/i, label: 'SQL ALTER COLUMN TYPE' },
+  { re: /\bNOT\s+NULL\b/i, label: 'Non-null constraint without migration guard' },
+];
+
+function parseDiff(raw) {
+  const lines = (raw || '').replace(/\r\n/g, '\n').split('\n');
+  const bufs = [];
+  let cur = null;
+  for (const line of lines) {
+    if (line.startsWith('diff --git ')) {
+      if (cur) bufs.push(cur);
+      const parts = line.trim().split(/\s+/);
+      cur = { path: (parts[3] || parts[2] || 'unknown').replace(/^[ab]\//, ''), rem: [], add: [] };
+      continue;
+    }
+    if (line.startsWith('+++ ')) {
+      const p = line.slice(4).trim();
+      if (p !== '/dev/null' && !cur) cur = { path: p.replace(/^[ab]\//, ''), rem: [], add: [] };
+      continue;
+    }
+    if (line.startsWith('--- ') || line.startsWith('@@ ') || line.startsWith('index ') || !cur) continue;
+    if (line.startsWith('-')) cur.rem.push(line.slice(1));
+    else if (line.startsWith('+')) cur.add.push(line.slice(1));
+  }
+  if (cur) bufs.push(cur);
+  return bufs.map((b) => {
+    const isTestFile = TEST_RE.test(b.path);
+    const remExp = new Map(), addExp = new Map();
+    const schemaBreakingChanges = [];
+    let addedTestAssertions = 0;
+    for (const l of b.rem) {
+      const m = l.match(EXP_RE);
+      if (m) remExp.set(m[1], l.trim());
+    }
+    for (const l of b.add) {
+      const m = l.match(EXP_RE);
+      if (m) addExp.set(m[1], l.trim());
+      if (isTestFile && TEST_ASSERT_RE.test(l)) addedTestAssertions++;
+      if (!isTestFile) {
+        for (const p of SQL_BREAKING) {
+          if (p.re.test(l) && !(p.label.startsWith('Non-null') && /\bDEFAULT\b/i.test(l))) {
+            schemaBreakingChanges.push(`${p.label}: ${l.trim()}`);
+          }
+        }
+      }
+    }
+    const removedExports = [], modifiedSignatures = [];
+    for (const [sym, oldSig] of remExp.entries()) {
+      if (!addExp.has(sym)) removedExports.push(sym);
+      else if (addExp.get(sym) !== oldSig) modifiedSignatures.push(sym);
+    }
+    return {
+      path: b.path, isTestFile, linesAdded: b.add.length, linesDeleted: b.rem.length,
+      removedExports, modifiedSignatures, schemaBreakingChanges, addedTestAssertions
+    };
+  });
+}
+
+function matchFile(filePath) {
+  const norm = filePath.toLowerCase();
+  return NODES.filter((n) => (n.filePatterns || []).some((pat) => {
+    const p = pat.toLowerCase();
+    if (p.endsWith('/**')) return norm.startsWith(p.slice(0, -3) + '/');
+    const rx = new RegExp('^' + p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$');
+    return rx.test(norm);
+  })).map((n) => n.id);
+}
+
+function runEngine(state) {
+  const fileChanges = parseDiff(state.rawDiff);
+  const propEdges = EDGES.map((e) => {
+    const rev = e.kind === 'depends_on' || e.kind === 'calls' || e.kind === 'consumes_event';
+    return {
+      from: rev ? e.target : e.source,
+      to: rev ? e.source : e.target,
+      hopFactor: Math.min(0.95, 0.72 * e.couplingWeight * (e.criticalPath ? 1.25 : 1.0)),
+      criticalPath: !!e.criticalPath,
+    };
+  });
+  const adj = new Map(NODES.map((n) => [n.id, []]));
+  const downstreamCounts = new Map(NODES.map((n) => [n.id, 0]));
+  for (const pe of propEdges) {
+    adj.get(pe.from).push(pe);
+    downstreamCounts.set(pe.from, (downstreamCounts.get(pe.from) || 0) + 1);
+  }
+  const bestImpact = new Map(), bestHop = new Map(), bestPath = new Map();
+  for (const ch of fileChanges) {
+    if (ch.isTestFile) continue;
+    const churn = Math.min(1, (ch.linesAdded + ch.linesDeleted) / 120);
+    const sev = Math.min(1, 0.15 + (ch.removedExports.length ? 0.35 : 0) + (ch.modifiedSignatures.length ? 0.25 : 0) + (ch.schemaBreakingChanges.length ? 0.45 : 0) + 0.12 * churn);
+    for (const nid of matchFile(ch.path)) {
+      if (sev > (bestImpact.get(nid) || 0)) {
+        bestImpact.set(nid, sev); bestHop.set(nid, 0); bestPath.set(nid, [nid]);
+      }
+    }
+  }
+  const queue = Array.from(bestImpact.entries()).map(([nodeId, impact]) => ({ nodeId, impact, hop: 0 }));
+  while (queue.length) {
+    queue.sort((a, b) => b.impact - a.impact || a.hop - b.hop);
+    const cur = queue.shift();
+    if (cur.impact + 1e-12 < (bestImpact.get(cur.nodeId) || 0)) continue;
+    for (const e of adj.get(cur.nodeId) || []) {
+      const cand = Number((cur.impact * e.hopFactor).toFixed(8));
+      if (cand >= 0.05 && cand > (bestImpact.get(e.to) || 0) + 1e-9) {
+        bestImpact.set(e.to, cand);
+        bestHop.set(e.to, cur.hop + 1);
+        bestPath.set(e.to, [...bestPath.get(cur.nodeId), e.to]);
+        queue.push({ nodeId: e.to, impact: cand, hop: cur.hop + 1 });
+      }
+    }
+  }
+  const nodeMap = new Map(NODES.map((n) => [n.id, n]));
+  const impacted = Array.from(bestImpact.entries()).map(([nodeId, impactScore]) => {
+    const n = nodeMap.get(nodeId);
+    return { ...n, nodeId, impactScore: Number(impactScore.toFixed(4)), hopDistance: bestHop.get(nodeId), propagationPath: bestPath.get(nodeId) };
+  });
+  const mult = (t) => t === 'tier-0' ? 1.5 : t === 'tier-1' ? 1.2 : 1.0;
+  const reachSum = impacted.reduce((s, d) => s + d.impactScore * mult(d.tier), 0);
+  const touchedCycle = bestImpact.has('billing-core') || bestImpact.has('subscription-worker') ? 1 : 0;
+  const structuralReachScore = Math.round(Math.min(30, 30 * (1 - Math.exp(-0.42 * reachSum)) + touchedCycle * 1.5) * 100) / 100;
+
+  const remCount = fileChanges.reduce((s, f) => s + (f.isTestFile ? 0 : f.removedExports.length), 0);
+  const modCount = fileChanges.reduce((s, f) => s + (f.isTestFile ? 0 : f.modifiedSignatures.length), 0);
+  const schCount = fileChanges.reduce((s, f) => s + (f.isTestFile ? 0 : f.schemaBreakingChanges.length), 0);
+  const contractConsumer = impacted.some((d) => (d.kind === 'api-contract' || d.kind === 'schema') && (downstreamCounts.get(d.nodeId) || 0) > 0 && d.impactScore >= 0.2);
+  const apiContractBreakingScore = Math.min(25, remCount * 10 + modCount * 6 + schCount * 14 + (contractConsumer ? 4 : 0));
+
+  const teamBuckets = new Map();
+  for (const d of impacted) {
+    if (d.impactScore < 0.2 || !d.ownerTeamId || d.ownerTeamId === state.authorTeamId) continue;
+    const b = teamBuckets.get(d.ownerTeamId) || { nodes: [], maxImpact: 0 };
+    b.nodes.push(d.nodeId); b.maxImpact = Math.max(b.maxImpact, d.impactScore);
+    teamBuckets.set(d.ownerTeamId, b);
+  }
+  const teamMap = new Map(TEAMS.map((t) => [t.teamId, t]));
+  const crossTeamBlast = Array.from(teamBuckets.entries()).map(([tid, b]) => ({ ...(teamMap.get(tid)), impactedNodeIds: b.nodes, maxImpact: b.maxImpact }));
+
+  const violations = [];
+  const idemSig = fileChanges.some((f) => !f.isTestFile && /idempot|checkout|payment|billing/i.test(f.path) && (f.removedExports.length || f.modifiedSignatures.length));
+  for (const adr of ADRS) {
+    const ov = adr.boundNodeIds.find((nid) => bestImpact.has(nid));
+    if (!ov) continue;
+    if (adr.ruleCode === 'NO_BREAKING_SCHEMA_WITHOUT_MIGRATION' && schCount > 0 && !state.migrationApproved) {
+      violations.push({ ...adr, nodeId: ov, reason: `Destructive SQL DDL (${schCount}) touching ${ov} without Jira migration-approved label.` });
+    } else if (adr.ruleCode === 'FORBIDDEN_PUBLIC_EXPORT_REMOVAL' && remCount > 0) {
+      violations.push({ ...adr, nodeId: ov, reason: `Removed ${remCount} frozen SDK v1 export(s) on ${ov}.` });
+    } else if (adr.ruleCode === 'IDEMPOTENCY_GUARD_REQUIRED' && idemSig) {
+      violations.push({ ...adr, nodeId: ov, reason: `Modified payment/idempotency contract signature on ${ov}.` });
+    } else if (adr.ruleCode === 'MULTI_TEAM_SIGNOFF_REQUIRED' && crossTeamBlast.length >= 2 && (remCount + modCount + schCount > 0)) {
+      violations.push({ ...adr, nodeId: ov, reason: `Breaking change impacts ${crossTeamBlast.length} external teams requiring lead sign-off.` });
+    }
+  }
+  const adrDriftScore = Math.min(20, violations.length * 10);
+  const hardBlock = violations.some((v) => v.hardBlock);
+  const elevated = crossTeamBlast.filter((t) => t.onCallLoad !== 'NORMAL').length;
+  const crossTeamCoordinationScore = Math.min(15, crossTeamBlast.length * 4 + state.blockedIssueKeys.length * 3 + state.activeIncidentLinks * 4 + elevated);
+  const prodFiles = fileChanges.filter((f) => !f.isTestFile).length;
+  const testFiles = fileChanges.filter((f) => f.isTestFile).length;
+  const assertions = fileChanges.reduce((s, f) => s + f.addedTestAssertions, 0);
+  let verificationGapScore = 0;
+  if (prodFiles > 0) {
+    if (testFiles === 0) verificationGapScore = apiContractBreakingScore > 0 ? 10 : 7;
+    else if (assertions < prodFiles) verificationGapScore = 4;
+    if (!state.hasAcceptanceCriteria) verificationGapScore = Math.min(10, verificationGapScore + 2);
+  }
+  const rawScore = Math.min(100, structuralReachScore + apiContractBreakingScore + adrDriftScore + crossTeamCoordinationScore + verificationGapScore);
+  const riskScore = Math.round(rawScore);
+  const severity = riskScore >= 75 || hardBlock ? 'CRITICAL' : riskScore >= 60 ? 'HIGH' : riskScore >= 35 ? 'MEDIUM' : 'LOW';
+  const mergeDecision = riskScore >= 75 || hardBlock ? 'BLOCK' : riskScore >= 35 ? 'WARN' : 'PASS';
+  return {
+    prId: state.prId, prTitle: state.prTitle, riskScore, severity, mergeDecision, hardBlock,
+    scoreBreakdown: { structuralReachScore, apiContractBreakingScore, adrDriftScore, crossTeamCoordinationScore, verificationGapScore },
+    impacted, propEdges, violations, crossTeamBlast, bestImpact, bestHop, bestPath,
+  };
+}
+
+let currentScenario = { ...SCENARIOS[0] };
+let lastReport = null;
+let selectedNodeId = 'ledger-schema';
+
+function impactColor(score) {
+  if (score >= 0.70) return '#ef4444';
+  if (score >= 0.35) return '#f59e0b';
+  if (score >= 0.05) return '#22d3ee';
+  return '#475569';
+}
+
+function renderGraph(report) {
+  const svg = document.getElementById('blast-graph');
+  const nodeMap = new Map(NODES.map((n) => [n.id, n]));
+  let html = `<defs>
+    <marker id="arrow-muted" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><polygon points="0 0, 7 3.5, 0 7" fill="#334155"/></marker>
+    <marker id="arrow-hot" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><polygon points="0 0, 7 3.5, 0 7" fill="#22d3ee"/></marker>
+    <marker id="arrow-cycle" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><polygon points="0 0, 7 3.5, 0 7" fill="#a855f7"/></marker>
+  </defs>`;
+
+  for (const pe of report.propEdges) {
+    const a = nodeMap.get(pe.from), b = nodeMap.get(pe.to);
+    const active = report.bestImpact.has(pe.from) && report.bestImpact.has(pe.to);
+    const isCycle = (pe.from === 'billing-core' && pe.to === 'subscription-worker') || (pe.from === 'subscription-worker' && pe.to === 'billing-core');
+    const stroke = isCycle ? '#a855f7' : active ? '#22d3ee' : '#263456';
+    const marker = isCycle ? 'url(#arrow-cycle)' : active ? 'url(#arrow-hot)' : 'url(#arrow-muted)';
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+    const x1 = a.x + (dx / len) * 58, y1 = a.y + (dy / len) * 24;
+    const x2 = b.x - (dx / len) * 62, y2 = b.y - (dy / len) * 26;
+    html += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${stroke}" stroke-width="${active ? 2.2 : 1.3}" stroke-dasharray="${isCycle ? '5 4' : ''}" marker-end="${marker}" opacity="${active ? 0.95 : 0.6}"/>`;
+  }
+
+  for (const n of NODES) {
+    const score = report.bestImpact.get(n.id) || 0;
+    const color = impactColor(score);
+    const selected = n.id === selectedNodeId;
+    html += `<g class="node-box" data-node="${n.id}" transform="translate(${n.x},${n.y})">
+      <rect x="-72" y="-24" width="144" height="48" rx="9" fill="#0f172a" stroke="${selected ? '#fff' : color}" stroke-width="${selected ? 2.5 : 1.8}"/>
+      <circle cx="-57" cy="-9" r="4.5" fill="${color}"/>
+      <text x="-47" y="-5" fill="#f8fafc" font-size="10.5" font-weight="700" font-family="sans-serif">${n.label}</text>
+      <text x="-60" y="13" fill="#94a3b8" font-size="9.5" font-family="monospace">${n.tier} • ${score > 0 ? 'imp ' + score.toFixed(2) : 'safe'}</text>
+    </g>`;
+  }
+  svg.innerHTML = html;
+  svg.querySelectorAll('.node-box').forEach((el) => {
+    el.addEventListener('click', () => {
+      selectedNodeId = el.getAttribute('data-node');
+      renderGraph(lastReport);
+      renderInspector(lastReport);
+    });
+  });
+}
+
+function renderInspector(report) {
+  const n = NODES.find((x) => x.id === selectedNodeId) || NODES[0];
+  const team = TEAMS.find((t) => t.teamId === n.ownerTeamId);
+  const score = report.bestImpact.get(n.id) || 0;
+  const hop = report.bestHop.get(n.id);
+  const path = report.bestPath.get(n.id);
+  const adrs = ADRS.filter((a) => a.boundNodeIds.includes(n.id));
+  document.getElementById('node-inspector').innerHTML = `
+    <strong>${n.label}</strong> (<code>${n.id}</code> • ${n.kind} • ${n.tier})<br/>
+    <span style="color:var(--muted)">Owner:</span> ${team.teamName} (${team.leadHandle}, on-call: ${team.onCallLoad})<br/>
+    <span style="color:var(--muted)">Blast Impact:</span> <strong>${score.toFixed(4)}</strong> ${hop !== undefined ? `(hop ${hop}, path: <code>${path.join(' → ')}</code>)` : '(unimpacted)'}<br/>
+    <span style="color:var(--muted)">Governing ADRs:</span> ${adrs.length ? adrs.map((a) => a.title.split(':')[0]).join(', ') : 'None'}
+  `;
+}
+
+function renderAll() {
+  lastReport = runEngine(currentScenario);
+  const r = lastReport;
+  const direct = r.impacted.filter((d) => d.hopDistance <= 1).length;
+  const trans = r.impacted.filter((d) => d.hopDistance >= 2).length;
+  document.getElementById('impact-summary-counts').textContent = `Direct: ${direct} | Transitive: ${trans}`;
+  const pill = document.getElementById('header-gate-pill');
+  pill.className = `gate-pill gate-${r.mergeDecision}`;
+  pill.textContent = `MERGE GATE: ${r.mergeDecision} (${r.riskScore}/100)`;
+
+  document.getElementById('score-big').textContent = `${r.riskScore}/100`;
+  const sevBadge = document.getElementById('severity-badge');
+  sevBadge.className = `gate-pill gate-${r.mergeDecision}`;
+  sevBadge.textContent = r.severity;
+  document.getElementById('hard-block-note').textContent = r.hardBlock ? 'Hard ADR Invariant Triggered' : 'Threshold Policy Evaluated';
+
+  const axes = [
+    ['Structural Reach (max 30)', r.scoreBreakdown.structuralReachScore, 30, '#3b82f6'],
+    ['API & Schema Breaking (max 25)', r.scoreBreakdown.apiContractBreakingScore, 25, '#ef4444'],
+    ['Confluence ADR Drift (max 20)', r.scoreBreakdown.adrDriftScore, 20, '#f59e0b'],
+    ['Cross-Team Blast (max 15)', r.scoreBreakdown.crossTeamCoordinationScore, 15, '#a855f7'],
+    ['Test & AC Gap (max 10)', r.scoreBreakdown.verificationGapScore, 10, '#22d3ee'],
+  ];
+  document.getElementById('axes-container').innerHTML = axes.map(([label, val, max, color]) => `
+    <div class="axis-row">
+      <div class="axis-label"><span>${label}</span><strong>${val} / ${max}</strong></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(val / max) * 100}%;background:${color}"></div></div>
+    </div>
+  `).join('');
+
+  const chkHtml = [
+    ...r.violations.map((v) => `<div class="list-item violation"><strong>${v.title}</strong><br/>${v.reason}</div>`),
+    ...r.crossTeamBlast.map((t) => `<div class="list-item team"><strong>Notify ${t.teamName}</strong> (${t.leadHandle}, on-call: ${t.onCallLoad})<br/>Nodes: <code>${t.impactedNodeIds.join(', ')}</code></div>`),
+    r.violations.length === 0 && r.crossTeamBlast.length === 0
+      ? `<div class="list-item check"><strong>Clean Check:</strong> Zero ADR violations and zero external team blast detected.</div>`
+      : ''
+  ].join('');
+  document.getElementById('tab-checklist').innerHTML = chkHtml;
+
+  document.getElementById('rovo-summary-box').innerHTML = `<strong>Rovo Agent Executive Synthesis:</strong><br/>PR #${r.prId} scored ${r.riskScore}/100 [${r.severity}] → Gate: <strong>${r.mergeDecision}</strong>. Impacted ${direct} direct &amp; ${trans} transitive node(s) across ${r.crossTeamBlast.length} external team(s).`;
+
+  document.getElementById('tab-bitbucket').innerHTML = `
+    <div class="list-item ${r.mergeDecision === 'BLOCK' ? 'violation' : 'check'}">
+      <strong>bitbucket:mergeCheck (contextgraph-merge-gate)</strong><br/>
+      <code>{ "success": ${r.mergeDecision !== 'BLOCK'}, "message": "ContextGraph Guard ${r.mergeDecision} (${r.riskScore}/100)" }</code>
+    </div>
+  `;
+
+  runMcpTool('analyze-pr-blast-radius');
+  renderGraph(r);
+  renderInspector(r);
+}
+
+function runMcpTool(toolName) {
+  const r = lastReport;
+  let payload;
+  if (toolName === 'analyze-pr-blast-radius') {
+    payload = { tool: toolName, riskScore: r.riskScore, mergeDecision: r.mergeDecision, scoreBreakdown: r.scoreBreakdown, contractViolations: r.violations.map((v) => v.ruleCode) };
+  } else if (toolName === 'query-adr-constraints') {
+    payload = { tool: toolName, queriedNode: selectedNodeId, matchedAdrs: ADRS.filter((a) => a.boundNodeIds.includes(selectedNodeId)) };
+  } else if (toolName === 'trace-teamwork-blast') {
+    payload = { tool: toolName, externalTeams: r.crossTeamBlast, impactedNodes: r.impacted.map((i) => ({ nodeId: i.nodeId, impact: i.impactScore, hop: i.hopDistance })) };
+  } else {
+    payload = { tool: toolName, currentDecision: r.mergeDecision, steps: r.violations.length ? ['Restore @deprecated alias / nullable expand column', 'Attach Jira RFC with migration-approved label', 'Obtain downstream lead sign-off'] : ['Ready for merge'] };
+  }
+  document.getElementById('mcp-json-output').textContent = JSON.stringify(payload, null, 2);
+}
+
+function initUi() {
+  const listEl = document.getElementById('scenario-list');
+  SCENARIOS.forEach((sc) => {
+    const btn = document.createElement('button');
+    btn.className = 'scenario-btn' + (sc.id === currentScenario.id ? ' active' : '');
+    btn.innerHTML = `<span class="scenario-title">${sc.label}</span><span class="scenario-sub">${sc.sub}</span>`;
+    btn.onclick = () => {
+      currentScenario = { ...sc };
+      document.querySelectorAll('.scenario-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      syncInputsFromScenario();
+      renderAll();
+    };
+    listEl.appendChild(btn);
+  });
+
+  document.getElementById('chk-migration-approved').onchange = (e) => { currentScenario.migrationApproved = e.target.checked; renderAll(); };
+  document.getElementById('chk-ac-present').onchange = (e) => { currentScenario.hasAcceptanceCriteria = e.target.checked; renderAll(); };
+  document.getElementById('chk-incident-link').onchange = (e) => { currentScenario.activeIncidentLinks = e.target.checked ? 1 : 0; renderAll(); };
+  document.getElementById('btn-analyze').onclick = () => { currentScenario.rawDiff = document.getElementById('diff-editor').value; renderAll(); };
+
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      ['checklist', 'rovo', 'bitbucket'].forEach((t) => {
+        document.getElementById('tab-' + t).style.display = btn.dataset.tab === t ? 'block' : 'none';
+      });
+    };
+  });
+
+  document.querySelectorAll('.chip-btn').forEach((btn) => {
+    btn.onclick = () => runMcpTool(btn.dataset.tool);
+  });
+
+  syncInputsFromScenario();
+  renderAll();
+}
+
+function syncInputsFromScenario() {
+  document.getElementById('chk-migration-approved').checked = currentScenario.migrationApproved;
+  document.getElementById('chk-ac-present').checked = currentScenario.hasAcceptanceCriteria;
+  document.getElementById('chk-incident-link').checked = currentScenario.activeIncidentLinks > 0;
+  document.getElementById('diff-editor').value = currentScenario.rawDiff;
+}
+
+initUi();
+</script>
+</body>
+</html>

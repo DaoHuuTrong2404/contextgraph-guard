@@ -1,0 +1,20 @@
+{
+	"name": "contextgraph-guard-bitbucket",
+	"version": "1.0.0",
+	"description": "Companion Bitbucket Cloud Forge Merge Check & PR Overview Panel for ContextGraph Guard",
+	"license": "MIT",
+	"private": true,
+	"type": "module",
+	"dependencies": {
+		"@forge/api": "^5.0.0",
+		"@forge/bridge": "^4.3.0",
+		"@forge/kvs": "^1.0.0",
+		"@forge/react": "^11.0.0",
+		"@forge/resolver": "^1.6.0",
+		"react": "^18.3.1"
+	},
+	"devDependencies": {
+		"@types/node": "^22.10.0",
+		"typescript": "^5.7.2"
+	}
+}

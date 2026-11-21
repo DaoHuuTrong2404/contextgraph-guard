@@ -1,0 +1,26 @@
+{
+	"name": "contextgraph-guard-forge",
+	"version": "1.0.0",
+	"description": "Codegeist 2026 — ContextGraph Guard: Atlassian Forge Rovo Agent, MCP Server, Teamwork Graph & PR Blast-Radius Analyzer",
+	"license": "MIT",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"test": "node --import ./tests/forge-test-hooks.mjs --test tests/contextGraph.test.ts",
+		"verify:engine": "node tests/verify-engine-cli.ts",
+		"verify:manifest": "node tests/verify-manifest.ts"
+	},
+	"dependencies": {
+		"@forge/api": "^5.0.0",
+		"@forge/bridge": "^4.3.0",
+		"@forge/kvs": "^1.0.0",
+		"@forge/react": "^11.0.0",
+		"@forge/resolver": "^1.6.0",
+		"react": "^18.3.1"
+	},
+	"devDependencies": {
+		"@types/node": "^22.10.0",
+		"@types/react": "^18.3.12",
+		"typescript": "^5.7.2"
+	}
+}
