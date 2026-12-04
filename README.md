@@ -62,15 +62,24 @@ node --import ./tests/forge-test-hooks.mjs --test tests/contextGraph.test.ts
 
 ---
 
+## Live Atlassian Cloud Deployment (`contextgraph-guard.atlassian.net`)
+
+- **Registered Forge App ARI**: `ari:cloud:ecosystem::app/d14c1ebf-44bf-49c6-b823-f87121c761a8` (`ContextGraph Guard` v2.0.0, deployed to both `development` and `production` on Forge `nodejs22.x`).
+- **Live Atlassian Cloud Site**: `https://contextgraph-guard.atlassian.net` (installed on **Jira Software** and **Confluence Cloud**):
+  - **Jira Issue `PAY-1` (`BLOCK — 87/100`)**: `[PR #842] Drop legacy currency_cents column & remove chargeCustomerLegacy() SDK export` (blocks downstream `PAY-2`, triggers `ADR-014` hard-block violation inside the native `ContextGraph Guard — Blast Radius` UI Kit 2 Issue Panel).
+  - **Jira Issue `PAY-3` (`PASS — 2/100`)**: `[RFC / PR #855] Zero-downtime expand-contract settlement_ref nullable column` (`migration-approved` label + acceptance criteria, verified `PASS` via live Forge `webtrigger` + `@forge/kvs`).
+  - **Confluence `ARCH` Space (`ADR-014` & `ADR-021`)**: Live `ADR Blast Guard` (`confluence:contentBylineItem`) governance popup surfacing `ACTIVE PR DRIFT` from `PR #842 (87/100 - BLOCK)`.
+
 ## Deploying to Atlassian Forge
 
 ```bash
-# Site App (Jira + Confluence + Rovo + MCP + Teamwork Graph)
+# Site App (Jira + Confluence + Rovo + MCP + Teamwork Graph, Forge CLI 16.0.0)
 npm install
-forge register
-forge deploy
-forge install --product jira
-forge install --product confluence
+forge lint
+forge deploy -e development
+forge install --product jira --site <your-site>.atlassian.net -e development
+forge install --product confluence --site <your-site>.atlassian.net -e development
+forge webtrigger create -f contextgraph-pr-webhook --product jira --site <your-site>.atlassian.net -e development
 
 # Optional Companion Bitbucket Cloud App
 cd bitbucket-app

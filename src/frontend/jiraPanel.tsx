@@ -13,7 +13,7 @@ import ForgeReconciler, {
 	Text,
 } from "@forge/react";
 import { invoke } from "@forge/bridge";
-import type { BlastRadiusReport, MergeDecision } from "../engine/types.ts";
+import type { BlastRadiusReport, MergeDecision } from "../engine/types";
 
 interface IssuePanelResponse {
 	issueKey: string;
@@ -42,16 +42,15 @@ const JiraBlastPanel = () => {
 	const [loading, setLoading] = useState<boolean>(true);
 	const [activeScenario, setActiveScenario] = useState<string>("");
 
-	const loadPanel = async (scenarioId?: string) => {
+	const loadPanel = async (scenarioId?: string, refreshLive?: boolean) => {
 		setLoading(true);
 		try {
 			const response = await invoke<IssuePanelResponse>("getIssueBlastRadius", {
 				scenarioId: scenarioId || undefined,
+				refreshLive: refreshLive || undefined,
 			});
 			setData(response);
-			if (scenarioId) {
-				setActiveScenario(scenarioId);
-			}
+			setActiveScenario(scenarioId || "");
 		} finally {
 			setLoading(false);
 		}
@@ -156,6 +155,12 @@ const JiraBlastPanel = () => {
 			<Stack space="space.100">
 				<Heading as="h4">Evaluate Simulation Scenarios</Heading>
 				<ButtonGroup>
+					<Button
+						appearance={activeScenario === "" ? "primary" : "default"}
+						onClick={() => void loadPanel(undefined, true)}
+					>
+						Live Jira & ADR
+					</Button>
 					{scenarios.map((s) => (
 						<Button
 							key={s.id}

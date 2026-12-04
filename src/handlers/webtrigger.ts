@@ -1,15 +1,15 @@
-import { analyzeContextGraph } from "../engine/riskScorer.ts";
+import { analyzeContextGraph } from "../engine/riskScorer";
 import {
 	WORKSPACE_ADRS,
 	WORKSPACE_EDGES,
 	WORKSPACE_NODES,
 	WORKSPACE_TEAMS,
-} from "../engine/sampleWorkspace.ts";
-import type { AnalysisInput } from "../engine/types.ts";
+} from "../engine/sampleWorkspace";
+import type { AnalysisInput } from "../engine/types";
 import {
 	buildLiveAtlassianSnapshot,
 	saveBlastReportToKvs,
-} from "../services/atlassianClient.ts";
+} from "../services/atlassianClient";
 
 interface WebTriggerEvent {
 	method?: string;

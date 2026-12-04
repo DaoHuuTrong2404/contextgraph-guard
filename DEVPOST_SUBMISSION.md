@@ -38,8 +38,9 @@ Engineering teams rarely suffer outages from isolated syntax errors—they break
 - Zero numerical discrepancy (`0.0` delta) between our independent Python mathematical oracle and TypeScript Forge engine across all scenarios and 50 randomized cyclic graphs.
 - First-class support for all three Codegeist 2026 AI & Context pillars (**Rovo Agent/Skill**, **Atlassian MCP**, and **Teamwork Graph**) inside one cohesive developer workflow.
 
-## 4-Minute Demo Video Storyboard (For Final Devpost Recording)
-- **0:00–0:45**: The Problem — PR #842 drops `currency_cents` and removes a frozen SDK export (`PAY-412`). Show interactive simulator (`docs/index.html`) scoring **98/100 (BLOCK)** across 10 nodes and 3 external teams.
-- **0:45–1:45**: Jira Issue Panel & Confluence ADR Byline — Show `ADR-014` violation and how adding Jira label `migration-approved` + nullable `DEFAULT 0` + tests (PR #855) drops score to **25/100 (PASS)**.
-- **1:45–2:45**: Rovo Agent & Atlassian MCP (`rovo:mcp`) — Execute `analyze-pr-blast-radius`, `query-adr-constraints`, `trace-teamwork-blast`, and `generate-migration-gate-plan`.
-- **2:45–3:30**: Dual-App Forge Architecture (`manifest.yml` + `bitbucket-app/manifest.yml`), live test suite (`7/7 PASS`), and `lambai_overlord.py` parity verification.
+## Live Atlassian Cloud Demo Video Storyboard (`1920x1080`, `2m32s`, `contextgraph-guard.atlassian.net`)
+- **0:00–0:32**: Live Jira Software Kanban Board (`PAY board` on `contextgraph-guard.atlassian.net`) — Inspect `PAY-1` (`PR #842`), `PAY-2` (downstream Checkout consumer), and `PAY-3` (`migration-approved` RFC), then open `PAY-1` to load the live `ContextGraph Guard — Blast Radius` UI Kit 2 Issue Panel (`87/100 CRITICAL — MERGE GATE: BLOCK`).
+- **0:32–1:07**: Interactive Jira Issue Panel Walkthrough (`jira:issuePanel`) — Scroll the live 5-axis risk breakdown, violated Confluence `ADR-014` banner, 3 external Teamwork Graph teams impacted, 6-step mitigation checklist, and toggle live PR simulation scenarios directly inside Jira.
+- **1:07–1:33**: Live Compliant Expand-Contract RFC (`PAY-3`) & Forge `webtrigger` — Open `PAY-3` (`migration-approved` + Acceptance Criteria) ingested over the deployed Forge HTTPS `webtrigger` into `@forge/kvs`, verifying `2/100 LOW — MERGE GATE: PASS`.
+- **1:33–2:04**: Live Confluence Cloud `ADR-014` & `ADR Blast Guard` (`confluence:contentBylineItem`) — Open `ADR-014: Zero-Downtime Billing Ledger Schema Policy` in Confluence space `ARCH` and click `ADR Blast Guard` in the page byline to surface the live `ACTIVE PR DRIFT` popup (`PR #842 — 87/100 BLOCK`), alongside `ADR-021`.
+- **2:04–2:32**: Live Atlassian Developer Console (`ari:cloud:ecosystem::app/d14c1ebf-44bf-49c6-b823-f87121c761a8`) — Verify active multi-product Forge v2.0.0 installations (`Jira` + `Confluence` on `contextgraph-guard.atlassian.net`) and deployments.

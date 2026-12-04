@@ -16,6 +16,14 @@ export async function resolve(specifier, context, nextResolve) {
       url: 'forge-mock://' + encodeURIComponent(specifier),
     };
   }
+  if ((specifier.startsWith('./') || specifier.startsWith('../')) && !/\\.[a-z0-9]+$/i.test(specifier)) {
+    try {
+      return await nextResolve(specifier + '.ts', context);
+    } catch {}
+    try {
+      return await nextResolve(specifier + '.tsx', context);
+    } catch {}
+  }
   return nextResolve(specifier, context);
 }
 
@@ -59,6 +67,12 @@ export async function load(url, context, nextLoad) {
           requestConfluence: async (path) => {
             globalThis.__forgeMockState.calls.push({ api: 'confluence', path });
             return makeRes(true, 200, { results: globalThis.__forgeMockState.confluenceResponses });
+          },
+          requestGraph: async (query, vars) => {
+            globalThis.__forgeMockState.calls.push({ api: 'twg', vars });
+            return makeRes(true, 200, {
+              data: { graphStore: { cypherQuery: { edges: globalThis.__forgeMockState.teamworkEdges } } }
+            });
           },
           requestTeamworkGraph: async (query, vars) => {
             globalThis.__forgeMockState.calls.push({ api: 'twg', vars });

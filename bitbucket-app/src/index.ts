@@ -1,15 +1,15 @@
 import api, { fetch, route } from "@forge/api";
 import { kvs } from "@forge/kvs";
 import Resolver from "@forge/resolver";
-import { analyzeContextGraph } from "./engine/riskScorer.ts";
+import { analyzeContextGraph } from "./engine/riskScorer";
 import {
 	WORKSPACE_ADRS,
 	WORKSPACE_EDGES,
 	WORKSPACE_NODES,
 	WORKSPACE_TEAMS,
 	getDemoScenarioById,
-} from "./engine/sampleWorkspace.ts";
-import type { BlastRadiusReport } from "./engine/types.ts";
+} from "./engine/sampleWorkspace";
+import type { BlastRadiusReport } from "./engine/types";
 
 interface BitbucketMergeCheckEvent {
 	workspace: { uuid: string };

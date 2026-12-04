@@ -1,18 +1,20 @@
 import Resolver from "@forge/resolver";
-import { analyzeContextGraph } from "../engine/riskScorer.ts";
+import { analyzeContextGraph } from "../engine/riskScorer";
 import {
 	DEMO_SCENARIOS,
 	WORKSPACE_ADRS,
 	WORKSPACE_NODES,
 	getDemoScenarioById,
-} from "../engine/sampleWorkspace.ts";
-import type { BlastRadiusReport } from "../engine/types.ts";
+} from "../engine/sampleWorkspace";
+import type { BlastRadiusReport } from "../engine/types";
 import {
 	buildLiveAtlassianSnapshot,
+	clearBlastReportFromKvs,
+	fetchConfluenceAdrPages,
 	loadBlastReportFromKvs,
 	loadRecentBlastReports,
 	saveBlastReportToKvs,
-} from "../services/atlassianClient.ts";
+} from "../services/atlassianClient";
 
 interface ResolverRequest {
 	payload?: {
@@ -20,6 +22,7 @@ interface ResolverRequest {
 		customDiff?: string;
 		issueKey?: string;
 		pageId?: string;
+		refreshLive?: boolean;
 	};
 	context?: {
 		extension?: {
@@ -65,9 +68,13 @@ export async function resolveIssueBlastPanel(req: ResolverRequest): Promise<{
 	}
 
 	try {
-		const stored = await loadBlastReportFromKvs(issueKey);
-		if (stored) {
-			return { issueKey, report: stored, scenarios };
+		if (req.payload?.refreshLive) {
+			await clearBlastReportFromKvs(issueKey);
+		} else {
+			const stored = await loadBlastReportFromKvs(issueKey);
+			if (stored) {
+				return { issueKey, report: stored, scenarios };
+			}
 		}
 		const snapshot = await buildLiveAtlassianSnapshot(issueKey);
 		if (snapshot.jiraIssues.length > 0) {
@@ -97,8 +104,19 @@ export async function resolveIssueBlastPanel(req: ResolverRequest): Promise<{
 export async function resolveConfluenceAdrByline(req: ResolverRequest) {
 	const contentId =
 		req.payload?.pageId || req.context?.extension?.content?.id || "1049201";
+	let liveAdrs = WORKSPACE_ADRS;
+	try {
+		const fetched = await fetchConfluenceAdrPages();
+		if (fetched.length > 0) {
+			liveAdrs = fetched;
+		}
+	} catch {
+		liveAdrs = WORKSPACE_ADRS;
+	}
 	const matchedAdr =
+		liveAdrs.find((a) => a.pageId === String(contentId)) ||
 		WORKSPACE_ADRS.find((a) => a.pageId === String(contentId)) ||
+		liveAdrs[0] ||
 		WORKSPACE_ADRS[0];
 
 	let recentReports: BlastRadiusReport[] = [];

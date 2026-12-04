@@ -1,4 +1,4 @@
-import type { FileChange } from "./types.ts";
+import type { FileChange } from "./types";
 
 const TEST_FILE_PATTERN =
 	/(?:^|\/)(?:tests?|__tests__|specs?)\/|\.(?:test|spec)\.[a-z0-9]+$/i;

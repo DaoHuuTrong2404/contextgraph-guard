@@ -7,13 +7,13 @@ import type {
 	GraphNode,
 	JiraContextIssue,
 	TeamworkOwnerNode,
-} from "../engine/types.ts";
+} from "../engine/types";
 import {
 	WORKSPACE_ADRS,
 	WORKSPACE_EDGES,
 	WORKSPACE_NODES,
 	WORKSPACE_TEAMS,
-} from "../engine/sampleWorkspace.ts";
+} from "../engine/sampleWorkspace";
 
 export interface SiteContextSnapshot {
 	jiraIssues: JiraContextIssue[];
@@ -67,11 +67,27 @@ export async function fetchJiraIssueContext(
 		return null;
 	}
 	const cleanKey = issueKey.trim().toUpperCase();
-	const response = await api
-		.asUser()
-		.requestJira(
-			route`/rest/api/3/issue/${cleanKey}?fields=summary,issuetype,priority,status,labels,components,issuelinks,description`,
-		);
+	let response;
+	try {
+		response = await api
+			.asUser()
+			.requestJira(
+				route`/rest/api/3/issue/${cleanKey}?fields=summary,issuetype,priority,status,labels,components,issuelinks,description`,
+			);
+		if (!response.ok) {
+			response = await api
+				.asApp()
+				.requestJira(
+					route`/rest/api/3/issue/${cleanKey}?fields=summary,issuetype,priority,status,labels,components,issuelinks,description`,
+				);
+		}
+	} catch {
+		response = await api
+			.asApp()
+			.requestJira(
+				route`/rest/api/3/issue/${cleanKey}?fields=summary,issuetype,priority,status,labels,components,issuelinks,description`,
+			);
+	}
 
 	if (!response.ok) {
 		throw new Error(`Jira API ${response.status} for ${cleanKey}`);
@@ -147,11 +163,27 @@ export async function fetchConfluenceAdrPages(
 	const cql = spaceKey
 		? `type=page AND space="${spaceKey}" AND title ~ "ADR"`
 		: `type=page AND title ~ "ADR"`;
-	const response = await api
-		.asUser()
-		.requestConfluence(
-			route`/wiki/rest/api/content/search?cql=${cql}&limit=20&expand=space,body.storage`,
-		);
+	let response;
+	try {
+		response = await api
+			.asUser()
+			.requestConfluence(
+				route`/wiki/rest/api/content/search?cql=${cql}&limit=20&expand=space,body.storage`,
+			);
+		if (!response.ok) {
+			response = await api
+				.asApp()
+				.requestConfluence(
+					route`/wiki/rest/api/content/search?cql=${cql}&limit=20&expand=space,body.storage`,
+				);
+		}
+	} catch {
+		response = await api
+			.asApp()
+			.requestConfluence(
+				route`/wiki/rest/api/content/search?cql=${cql}&limit=20&expand=space,body.storage`,
+			);
+	}
 
 	if (!response.ok) {
 		throw new Error(`Confluence CQL search failed: ${response.status}`);
@@ -226,11 +258,16 @@ export async function queryTeamworkGraphContext(
 	issueKey: string,
 ): Promise<{ teams: TeamworkOwnerNode[]; queriesExecuted: number }> {
 	try {
-		const response = await api
-			.asUser()
-			.requestTeamworkGraph(TEAMWORK_GRAPH_CONTEXT_QUERY, {
+		let response;
+		try {
+			response = await api.asUser().requestGraph(TEAMWORK_GRAPH_CONTEXT_QUERY, {
 				issueKey,
 			});
+		} catch {
+			response = await api.asApp().requestGraph(TEAMWORK_GRAPH_CONTEXT_QUERY, {
+				issueKey,
+			});
+		}
 		if (!response.ok) {
 			return { teams: WORKSPACE_TEAMS, queriesExecuted: 1 };
 		}
@@ -332,6 +369,11 @@ export async function loadBlastReportFromKvs(
 		| BlastRadiusReport
 		| undefined;
 	return stored || null;
+}
+
+export async function clearBlastReportFromKvs(issueKey: string): Promise<void> {
+	const cleanKey = issueKey.trim().toUpperCase();
+	await kvs.delete(`${KVS_REPORT_PREFIX}${cleanKey}`);
 }
 
 export async function loadRecentBlastReports(): Promise<BlastRadiusReport[]> {

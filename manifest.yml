@@ -1,5 +1,5 @@
 app:
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/d14c1ebf-44bf-49c6-b823-f87121c761a8
   runtime:
     name: nodejs22.x
     memoryMB: 256
@@ -14,15 +14,17 @@ modules:
     - key: contextgraph-guard-agent
       name: ContextGraph Guard
       description: >
-        Autonomous PR Blast-Radius, Confluence ADR Compliance, and Teamwork Graph
-        Impact Advisor that evaluates breaking-change risk before code merges.
+        Autonomous PR Blast-Radius, Confluence ADR Compliance, and Teamwork
+        Graph Impact Advisor that evaluates breaking-change risk before code
+        merges.
       prompt: >
         You are ContextGraph Guard, an Atlassian architectural safety advisor.
-        Whenever asked about a Jira ticket, pull request risk, ADR constraint, or
-        cross-team blast radius, call your actions (`analyze-pr-blast-radius`,
-        `query-adr-constraints`, `trace-teamwork-blast`, `generate-migration-gate-plan`)
-        rather than guessing. Always cite exact risk scores (0-100), affected
-        downstream services, violated Confluence ADRs, and owning teams to notify.
+        Whenever asked about a Jira ticket, pull request risk, ADR constraint,
+        or cross-team blast radius, call your actions
+        (`analyze-pr-blast-radius`, `query-adr-constraints`,
+        `trace-teamwork-blast`, `generate-migration-gate-plan`) rather than
+        guessing. Always cite exact risk scores (0-100), affected downstream
+        services, violated Confluence ADRs, and owning teams to notify.
       conversationStarters:
         - "Analyze blast radius for Jira issue PAY-412"
         - "Which Confluence ADRs protect our billing ledger schema?"
@@ -42,9 +44,9 @@ modules:
         dir: skills/blast-radius-analyst
       dependencies:
         tools:
-          - action: analyze-pr-blast-radius
-          - action: query-adr-constraints
-          - action: trace-teamwork-blast
+          - analyze-pr-blast-radius
+          - query-adr-constraints
+          - trace-teamwork-blast
 
   rovo:mcp:
     - key: contextgraph-mcp-server
@@ -58,7 +60,7 @@ modules:
   action:
     - key: analyze-pr-blast-radius
       name: Analyze PR Blast Radius
-      function: fn-analyze-blast-radius
+      function: fn-analyze-blast
       actionVerb: GET
       description: >
         Computes a 0-100 breaking-change blast-radius score and PASS/WARN/BLOCK
@@ -83,7 +85,7 @@ modules:
 
     - key: query-adr-constraints
       name: Query Confluence ADR Constraints
-      function: fn-query-adr-constraints
+      function: fn-query-adrs
       actionVerb: GET
       description: >
         Retrieves accepted Confluence Architecture Decision Records (ADRs) and
@@ -93,7 +95,8 @@ modules:
           title: Service or Component ID
           type: string
           required: true
-          description: "Service, schema, or component identifier (e.g. ledger-schema, billing-v1-contract)"
+          description: "Service, schema, or component identifier (e.g. ledger-schema,
+            billing-v1-contract)"
         spaceKey:
           title: Confluence Space Key
           type: string
@@ -102,11 +105,12 @@ modules:
 
     - key: trace-teamwork-blast
       name: Trace Teamwork Graph Blast
-      function: fn-trace-teamwork-blast
+      function: fn-trace-blast
       actionVerb: GET
       description: >
         Traverses the Atlassian Teamwork Graph and service dependency edges to
-        identify downstream services, cycle loops, and external owning teams affected.
+        identify downstream services, cycle loops, and external owning teams
+        affected.
       inputs:
         targetNodeId:
           title: Starting Dependency Node ID
@@ -121,11 +125,11 @@ modules:
 
     - key: generate-migration-gate-plan
       name: Generate Zero-Downtime Migration Gate Plan
-      function: fn-generate-migration-plan
-      actionVerb: POST
+      function: fn-migration-plan
+      actionVerb: CREATE
       description: >
-        Synthesizes an ordered expand-contract rollout checklist and team sign-off
-        plan to turn a BLOCKED pull request into a compliant merge.
+        Synthesizes an ordered expand-contract rollout checklist and team
+        sign-off plan to turn a BLOCKED pull request into a compliant merge.
       inputs:
         issueKey:
           title: Jira Issue Key
@@ -162,17 +166,15 @@ modules:
     - key: contextgraph-pr-webhook
       function: fn-pr-webtrigger
       urlFormat: v2
-      response:
-        type: static
 
   function:
-    - key: fn-analyze-blast-radius
+    - key: fn-analyze-blast
       handler: handlers/rovoActions.analyzePrBlastRadius
-    - key: fn-query-adr-constraints
+    - key: fn-query-adrs
       handler: handlers/rovoActions.queryAdrConstraints
-    - key: fn-trace-teamwork-blast
+    - key: fn-trace-blast
       handler: handlers/rovoActions.traceTeamworkBlast
-    - key: fn-generate-migration-plan
+    - key: fn-migration-plan
       handler: handlers/rovoActions.generateMigrationGatePlan
     - key: fn-ui-resolver
       handler: handlers/uiResolver.handler
@@ -189,10 +191,11 @@ permissions:
   scopes:
     - read:jira-work
     - write:jira-work
+    - search:confluence
     - read:confluence-content.all
     - read:confluence-space.summary
-    - read:graph:jira
-    - read:graph:confluence
+    - read:graph:issue:jira
+    - read:graph:page:confluence
     - read:graph:user:atlassian
     - read:graph:team:atlassian
     - storage:app

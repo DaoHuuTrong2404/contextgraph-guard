@@ -3,13 +3,11 @@
 		"target": "ES2022",
 		"module": "ESNext",
 		"moduleResolution": "bundler",
-		"allowImportingTsExtensions": true,
-		"noEmit": true,
 		"strict": true,
 		"esModuleInterop": true,
 		"skipLibCheck": true,
 		"forceConsistentCasingInFileNames": true,
-		"jsx": "react-jsx",
+		"jsx": "react",
 		"types": ["node"]
 	},
 	"include": ["src/**/*.ts", "src/**/*.tsx", "tests/**/*.ts"]

@@ -4,15 +4,15 @@ import {
 	computeFileBaseSeverity,
 	isTestFilePath,
 	parseUnifiedDiff,
-} from "../src/engine/diffParser.ts";
+} from "../src/engine/diffParser";
 import {
 	buildRuntimeImpactEdges,
 	DEFAULT_GATE_POLICY,
 	detectStronglyConnectedCycles,
 	matchFileToNodes,
 	propagateBlastRadius,
-} from "../src/engine/graphAnalyzer.ts";
-import { analyzeContextGraph } from "../src/engine/riskScorer.ts";
+} from "../src/engine/graphAnalyzer";
+import { analyzeContextGraph } from "../src/engine/riskScorer";
 import {
 	DEMO_SCENARIOS,
 	WORKSPACE_ADRS,
@@ -20,22 +20,22 @@ import {
 	WORKSPACE_NODES,
 	WORKSPACE_TEAMS,
 	getDemoScenarioById,
-} from "../src/engine/sampleWorkspace.ts";
+} from "../src/engine/sampleWorkspace";
 import {
 	analyzePrBlastRadius,
 	generateMigrationGatePlan,
 	queryAdrConstraints,
 	traceTeamworkBlast,
-} from "../src/handlers/rovoActions.ts";
+} from "../src/handlers/rovoActions";
 import {
 	resolveConfluenceAdrByline,
 	resolveIssueBlastPanel,
-} from "../src/handlers/uiResolver.ts";
+} from "../src/handlers/uiResolver";
 import {
 	extractJiraKeysFromPr,
 	run as runWebtrigger,
-} from "../src/handlers/webtrigger.ts";
-import { runMergeCheck } from "../bitbucket-app/src/index.ts";
+} from "../src/handlers/webtrigger";
+import { runMergeCheck } from "../bitbucket-app/src/index";
 
 function getMockState() {
 	return (

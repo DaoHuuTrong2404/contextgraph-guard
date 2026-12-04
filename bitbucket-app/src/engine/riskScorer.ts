@@ -1,5 +1,5 @@
-import { parseUnifiedDiff } from "./diffParser.ts";
-import { DEFAULT_GATE_POLICY, propagateBlastRadius } from "./graphAnalyzer.ts";
+import { parseUnifiedDiff } from "./diffParser";
+import { DEFAULT_GATE_POLICY, propagateBlastRadius } from "./graphAnalyzer";
 import type {
 	AnalysisInput,
 	BlastRadiusReport,
@@ -12,7 +12,7 @@ import type {
 	ScoreBreakdown,
 	ServiceTier,
 	Severity,
-} from "./types.ts";
+} from "./types";
 
 function tierMultiplier(tier: ServiceTier | undefined): number {
 	if (tier === "tier-0") return 1.5;

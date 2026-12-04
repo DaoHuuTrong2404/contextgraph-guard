@@ -10,7 +10,7 @@ import ForgeReconciler, {
 	Text,
 } from "@forge/react";
 import { invoke } from "@forge/bridge";
-import type { BlastRadiusReport } from "./engine/types.ts";
+import type { BlastRadiusReport } from "./engine/types";
 
 const BitbucketPrPanel = () => {
 	const [report, setReport] = useState<BlastRadiusReport | null>(null);

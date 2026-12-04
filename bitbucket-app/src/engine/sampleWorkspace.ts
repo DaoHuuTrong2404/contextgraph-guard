@@ -5,7 +5,7 @@ import type {
 	GraphNode,
 	JiraContextIssue,
 	TeamworkOwnerNode,
-} from "./types.ts";
+} from "./types";
 
 export const WORKSPACE_TEAMS: TeamworkOwnerNode[] = [
 	{

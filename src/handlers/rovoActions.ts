@@ -1,22 +1,22 @@
-import { propagateBlastRadius } from "../engine/graphAnalyzer.ts";
-import { analyzeContextGraph } from "../engine/riskScorer.ts";
+import { propagateBlastRadius } from "../engine/graphAnalyzer";
+import { analyzeContextGraph } from "../engine/riskScorer";
 import {
 	WORKSPACE_ADRS,
 	WORKSPACE_EDGES,
 	WORKSPACE_NODES,
 	WORKSPACE_TEAMS,
 	getDemoScenarioById,
-} from "../engine/sampleWorkspace.ts";
+} from "../engine/sampleWorkspace";
 import type {
 	AnalysisInput,
 	BlastRadiusReport,
 	FileChange,
-} from "../engine/types.ts";
+} from "../engine/types";
 import {
 	buildLiveAtlassianSnapshot,
 	loadBlastReportFromKvs,
 	saveBlastReportToKvs,
-} from "../services/atlassianClient.ts";
+} from "../services/atlassianClient";
 
 interface ForgeActionContext {
 	accountId?: string;

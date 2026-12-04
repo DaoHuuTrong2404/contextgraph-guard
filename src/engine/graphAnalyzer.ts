@@ -1,4 +1,4 @@
-import { computeFileBaseSeverity } from "./diffParser.ts";
+import { computeFileBaseSeverity } from "./diffParser";
 import type {
 	FileChange,
 	GatePolicyConfig,
@@ -6,7 +6,7 @@ import type {
 	GraphNode,
 	ImpactedNodeDetail,
 	ServiceTier,
-} from "./types.ts";
+} from "./types";
 
 export const DEFAULT_GATE_POLICY: GatePolicyConfig = {
 	blockThreshold: 75,

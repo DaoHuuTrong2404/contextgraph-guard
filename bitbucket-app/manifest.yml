@@ -11,7 +11,10 @@ modules:
       description: >
         Blocks pull requests that introduce unguarded breaking schema/SDK changes
         or violate Jira/Confluence architectural invariants.
-      function: fn-bitbucket-merge-check
+      triggers:
+        - on-merge
+        - on-code-pushed
+      function: fn-bb-merge-check
 
   bitbucket:repoPullRequestOverviewPanel:
     - key: contextgraph-pr-overview
@@ -19,12 +22,12 @@ modules:
       resource: pr-panel-res
       render: native
       resolver:
-        function: fn-bitbucket-resolver
+        function: fn-bb-resolver
 
   function:
-    - key: fn-bitbucket-merge-check
+    - key: fn-bb-merge-check
       handler: index.runMergeCheck
-    - key: fn-bitbucket-resolver
+    - key: fn-bb-resolver
       handler: index.handler
 
 resources:
@@ -39,5 +42,5 @@ permissions:
   external:
     fetch:
       backend:
-        - '*.atlassian-dev.net'
-        - '*.atlassian.net'
+        - address: '*.atlassian-dev.net'
+        - address: '*.atlassian.net'
